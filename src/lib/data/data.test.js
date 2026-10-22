@@ -14,6 +14,7 @@ import {
 } from './citizenship.js';
 import { alphabet, groups, letterPhrase } from './alphabet.js';
 import { bites, BITE_KINDS, getBite } from './bites.js';
+import { minimalPairs, stressWords, soundDrills, tongueTwisters, allMinimalPairs, getPairGroup, getSoundDrill, drillsForSound } from './pronunciation.js';
 import { verbs, PRONOUNS } from './verbs.js';
 import { technique, tiers, allRolledRItems } from './rolledR.js';
 import { course, getUnit } from './course.js';
@@ -489,5 +490,58 @@ describe('bites data', () => {
   it('getBite finds by id', () => {
     expect(getBite('no-gender').kind).toBe('didyouknow');
     expect(getBite('nope')).toBeNull();
+  });
+});
+
+describe('pronunciation lab data', () => {
+  it('minimal pairs are distinct real pairs in uniquely-identified groups', () => {
+    expect(new Set(minimalPairs.map((g) => g.id)).size).toBe(minimalPairs.length);
+    expect(allMinimalPairs().length).toBeGreaterThanOrEqual(35);
+    for (const g of minimalPairs) {
+      expect(g.tip.length, g.id).toBeGreaterThan(20);
+      for (const { a, b } of g.pairs) {
+        expect(a.hu, g.id).not.toBe(b.hu);
+        expect(a.en && b.en, g.id).toBeTruthy();
+      }
+    }
+    expect(getPairGroup('s-sz').pairs.length).toBeGreaterThan(3);
+    expect(getPairGroup('nope')).toBeNull();
+  });
+
+  it('stress words syllabify back to the word', () => {
+    expect(stressWords.length).toBeGreaterThanOrEqual(12);
+    for (const w of stressWords) {
+      expect(w.syllables.join('').toLowerCase(), w.hu).toBe(w.hu.toLowerCase());
+      expect(w.syllables.length, w.hu).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('sound drills cover the tricky letters with five words and a sentence each', () => {
+    expect(soundDrills.map((d) => d.sound)).toEqual(['sz', 's', 'zs', 'cs', 'gy', 'ny', 'ty', 'ly', 'c', 'r']);
+    for (const d of soundDrills) {
+      expect(d.words.length, d.sound).toBe(5);
+      for (const w of d.words) expect(w.hu.toLowerCase(), d.sound).toContain(d.sound);
+      expect(d.sentence.hu.toLowerCase(), d.sound).toContain(d.sound);
+      expect(d.hint.length, d.sound).toBeGreaterThan(10);
+    }
+    expect(getSoundDrill('gy').words[0].hu).toBe('magyar');
+    expect(getSoundDrill('q')).toBeNull();
+  });
+
+  it('tongue twisters have levels and translations', () => {
+    expect(tongueTwisters.length).toBeGreaterThanOrEqual(10);
+    for (const t of tongueTwisters) {
+      expect([1, 2, 3]).toContain(t.level);
+      expect(t.en).toBeTruthy();
+    }
+  });
+
+  it('drillsForSound links a phoneme label to its drills', () => {
+    const r = drillsForSound('s');
+    expect(r.drill.sound).toBe('s');
+    expect(r.groups.map((g) => g.id)).toContain('s-sz');
+    expect(drillsForSound('gy').groups.map((g) => g.id)).toContain('soft');
+    expect(drillsForSound('á').groups.map((g) => g.id)).toContain('a-length');
+    expect(drillsForSound('zz').drill).toBeNull();
   });
 });

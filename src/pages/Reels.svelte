@@ -138,7 +138,12 @@
         return reel.phrase.hu;
       case 'interview':
         return reel.question.hu;
+      case 'pair':
+        return reel.target.hu;
       case 'say':
+      case 'pronounce':
+      case 'stress':
+      case 'twister':
         return null; // the mic is about to open — do not have the app speak first
       default:
         return null; // type/drill/table/recap/goal: let the learner try first
@@ -272,7 +277,13 @@
       case 'drill':
         return { hu: reel.answer, en: reel.prompt };
       case 'say':
+      case 'stress':
+      case 'twister':
         return { hu: reel.text, en: reel.en };
+      case 'pair':
+        return { hu: reel.target.hu, en: reel.target.en };
+      case 'pronounce':
+        return { hu: reel.word.hu, en: reel.word.en };
       default:
         return { hu: reel.word.hu, en: reel.word.en };
     }

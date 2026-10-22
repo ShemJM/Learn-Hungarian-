@@ -17,6 +17,7 @@
   import Reels from './pages/Reels.svelte';
 
   import { progress } from './lib/progress.js';
+  import { configureSpeech } from './lib/speech.js';
 
   // Eleven flat links forced a decision on every visit. Four groups + Home keeps
   // the top level small; the dashboard tells the learner what to do next.
@@ -54,6 +55,11 @@
   let openGroup = $state(null);
 
   progress.startVisit();
+
+  // The learner's chosen voice and speed apply everywhere audio plays.
+  $effect(() => {
+    configureSpeech($progress.speechPrefs || {});
+  });
 
   // Any navigation closes the menu.
   $effect(() => {

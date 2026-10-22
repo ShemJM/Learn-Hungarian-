@@ -22,6 +22,7 @@ import { alphabet, letterPhrase } from './data/alphabet.js';
 import { allInterviewQuestions } from './data/citizenship.js';
 import { allRolledRItems } from './data/rolledR.js';
 import { bites, getBite, BITE_KINDS } from './data/bites.js';
+import { minimalPairs, getPairGroup, stressWords, tongueTwisters } from './data/pronunciation.js';
 import { buildCloze, reviewWeight } from './exercises.js';
 import { tokenize, buildRound } from './games/sentencebuilder.js';
 import { cellAnswers, cellChoices, drillableCells } from './verbdrill.js';
@@ -78,7 +79,11 @@ export const TYPE_SHARE = {
   conj: 0.05,
   table: 0.03,
   interview: 0.03,
-  bite: 0.07
+  bite: 0.07,
+  pair: 0.03,
+  stress: 0.02,
+  twister: 0.01,
+  pronounce: 0.03
 };
 
 /** Words and phrases of lessons the learner has opened come up this many times more often. */
@@ -104,19 +109,24 @@ export const REEL_STYLE = {
   table: { label: 'At a glance', emoji: '📊', theme: 'teal' },
   interview: { label: 'Interview question', emoji: '🪪', theme: 'ink' },
   bite: { label: 'Bite', emoji: '💡', theme: 'amber' },
+  pair: { label: 'Which did you hear?', emoji: '👂', theme: 'plum' },
+  stress: { label: 'Stress the first syllable', emoji: '🥁', theme: 'amber' },
+  twister: { label: 'Tongue twister', emoji: '😅', theme: 'red' },
+  pronounce: { label: 'Pronounce it', emoji: '🗣️', theme: 'plum' },
   // Ephemeral, session-built reels: not in the catalog, never savable.
   recap: { label: 'Recap', emoji: '🔁', theme: 'ink' },
   goal: { label: 'Daily goal', emoji: '🏆', theme: 'green' }
 };
 
 /** Reel types the learner answers (lean-back mode never auto-advances past these). */
-export const INTERACTIVE_TYPES = new Set(['quiz', 'listen', 'cloze', 'order', 'type', 'conj', 'say', 'drill', 'recap']);
+export const INTERACTIVE_TYPES = new Set(['quiz', 'listen', 'cloze', 'order', 'type', 'conj', 'say', 'drill', 'recap', 'pair', 'stress', 'twister', 'pronounce']);
 
 /** Groups for the filter sheet — what each type family is for. */
 export const TYPE_GROUPS = [
   { label: 'Vocabulary', types: ['word', 'phrase', 'quiz', 'listen', 'type', 'cloze'] },
   { label: 'Grammar', types: ['tip', 'drill', 'table', 'verb', 'conj', 'order'] },
-  { label: 'Real life', types: ['dialogue', 'reading', 'interview', 'say', 'letter', 'bite'] }
+  { label: 'Real life', types: ['dialogue', 'reading', 'interview', 'bite'] },
+  { label: 'Speaking', types: ['say', 'pronounce', 'pair', 'stress', 'twister', 'letter'] }
 ];
 
 /** The type part of a reel key. */
@@ -124,7 +134,7 @@ export function reelType(key) {
   return String(key).split(':')[0];
 }
 
-const LESSON_TYPES = new Set(['word', 'quiz', 'listen', 'phrase', 'cloze', 'type', 'say']);
+const LESSON_TYPES = new Set(['word', 'quiz', 'listen', 'phrase', 'cloze', 'type', 'say', 'pronounce']);
 const GUIDE_TYPES = new Set(['tip', 'drill', 'table']);
 
 /** The lesson id a key belongs to, for lesson-bound reel types (else null). */
@@ -157,6 +167,7 @@ export function reelCatalog() {
       cat.quiz.push(`quiz:${l.id}:${i}`);
       cat.listen.push(`listen:${l.id}:${i}`);
       cat.type.push(`type:${l.id}:${i}`);
+      cat.pronounce.push(`pronounce:${l.id}:${i}`);
     });
     (l.phrases || []).forEach((p, i) => {
       cat.phrase.push(`phrase:${l.id}:${i}`);
@@ -190,6 +201,9 @@ export function reelCatalog() {
   for (const a of alphabet) cat.letter.push(`letter:${a.letter}`);
   for (const q of allInterviewQuestions()) cat.interview.push(`interview:${q.id}`);
   for (const b of bites) cat.bite.push(`bite:${b.id}`);
+  for (const g of minimalPairs) g.pairs.forEach((_, i) => cat.pair.push(`pair:${g.id}:${i}`));
+  stressWords.forEach((_, i) => cat.stress.push(`stress:${i}`));
+  tongueTwisters.forEach((_, i) => cat.twister.push(`twister:${i}`));
   catalogCache = cat;
   return cat;
 }
@@ -229,12 +243,14 @@ export function buildReel(key, rng = Math.random) {
     case 'word':
     case 'quiz':
     case 'listen':
-    case 'type': {
+    case 'type':
+    case 'pronounce': {
       const lesson = getLesson(ref);
       const word = lesson?.words[idx];
       if (!word) return null;
       const source = { title: lesson.title, icon: lesson.icon, href: '#/lessons/' + lesson.id };
       if (type === 'word') return { ...base, word, source };
+      if (type === 'pronounce') return { ...base, word, text: word.hu, source };
       if (type === 'type') return { ...base, word, source, prompt: word.en, accepted: [word.hu], display: word.hu };
       return { ...base, word, source, answer: word.en, choices: choicesFor(word, rng) };
     }
@@ -377,6 +393,32 @@ export function buildReel(key, rng = Math.random) {
         source: { title: q.categoryTitle, icon: '🪪', href: '#/citizenship' }
       };
     }
+    case 'pair': {
+      const group = getPairGroup(ref);
+      const pair = group?.pairs[idx];
+      if (!pair) return null;
+      const target = rng() < 0.5 ? pair.a : pair.b;
+      return {
+        ...base,
+        a: pair.a,
+        b: pair.b,
+        target,
+        answer: target.hu,
+        choices: shuffle([pair.a.hu, pair.b.hu], rng),
+        tip: group.tip,
+        source: { title: 'Minimal pairs: ' + group.title, icon: '👂', href: '#/pronunciation' }
+      };
+    }
+    case 'stress': {
+      const w = stressWords[Number(ref)];
+      if (!w) return null;
+      return { ...base, text: w.hu, en: w.en, syllables: w.syllables, source: { title: 'Stress drill', icon: '🥁', href: '#/pronunciation' } };
+    }
+    case 'twister': {
+      const t = tongueTwisters[Number(ref)];
+      if (!t) return null;
+      return { ...base, text: t.hu, en: t.en, level: t.level, source: { title: 'Tongue twisters', icon: '😅', href: '#/pronunciation' } };
+    }
     case 'bite': {
       const bite = getBite(ref);
       if (!bite) return null;
@@ -433,7 +475,7 @@ export function requeueVariant(key, rng = Math.random) {
   }
   if (type === 'phrase') return buildReel(`cloze:${ref}:${idx}`) ? `cloze:${ref}:${idx}` : `phrase:${ref}:${idx}`;
   if (type === 'cloze') return `phrase:${ref}:${idx}`;
-  if (['conj', 'order', 'drill', 'say'].includes(type)) return key;
+  if (['conj', 'order', 'drill', 'say', 'pronounce', 'pair', 'stress', 'twister'].includes(type)) return key;
   return null;
 }
 

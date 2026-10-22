@@ -24,6 +24,9 @@ export function defaultProgress() {
     dialoguesDone: [],   // dialogue ids
     guidesRead: [],      // grammar guide ids opened
     pronunciationStars: {}, // phrase -> best score 0..1
+    pronunciationAttempts: {}, // phrase -> how many times it was attempted
+    soundSlips: {},      // expected phoneme -> { heard phoneme -> count }: the learner's tricky sounds
+    speechPrefs: { voiceURI: null, rate: 0.85 }, // chosen TTS voice and speed
     srs: {},             // srsKey -> { box: 1..5, last: dayStamp, reps, lapses } spaced-repetition state
     exerciseScores: {},  // exercise set id ('lesson:food', 'grammar:cases', 'checkpoint:u3', 'verbs:past') -> best percent
     lessonsStarted: [],  // lesson ids whose vocabulary has been released into the review pool
@@ -210,10 +213,28 @@ export function createProgressStore(storage = typeof localStorage !== 'undefined
         touchDay(p, now);
         return p;
       }),
-    recordPronunciation: (phrase, score, now = Date.now()) =>
+    /**
+     * One pronunciation attempt: keeps the best score as the star, counts the
+     * attempt, and folds the sound substitutions ({ expected, heard }) into the
+     * tricky-sounds profile.
+     */
+    recordPronunciation: (phrase, score, slips = [], now = Date.now()) =>
       mutate((p) => {
         p.pronunciationStars[phrase] = Math.max(p.pronunciationStars[phrase] || 0, score);
+        p.pronunciationAttempts ??= {};
+        p.pronunciationAttempts[phrase] = (p.pronunciationAttempts[phrase] || 0) + 1;
+        p.soundSlips ??= {};
+        for (const { expected, heard } of slips) {
+          p.soundSlips[expected] ??= {};
+          p.soundSlips[expected][heard] = (p.soundSlips[expected][heard] || 0) + 1;
+        }
         touchDay(p, now);
+        return p;
+      }),
+    /** Chosen TTS voice / speed. Silent — a setting, not an achievement. */
+    setSpeechPrefs: (patch) =>
+      mutate((p) => {
+        p.speechPrefs = { ...defaultProgress().speechPrefs, ...(p.speechPrefs || {}), ...patch };
         return p;
       }),
     reset: () => {

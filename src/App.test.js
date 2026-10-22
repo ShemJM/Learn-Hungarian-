@@ -112,10 +112,24 @@ describe('App (smoke test)', () => {
     expect(target.textContent).toContain('Start');
   });
 
-  it('shows alphabet practice on the pronunciation page', () => {
+  it('shows the pronunciation lab tabs, including alphabet practice and minimal pairs', () => {
     navigate('#/pronunciation');
+    expect(target.textContent).toContain('Your tricky sounds');
+    const tab = (label) => [...target.querySelectorAll('nav.tabs button')].find((b) => b.textContent.includes(label));
+    tab('Alphabet').click();
+    flushSync();
     expect(target.textContent).toContain('Alphabet Practice');
     expect(target.textContent).toContain('bicikli');
+    tab('Minimal pairs').click();
+    flushSync();
+    expect(target.textContent).toContain('kar');
+    expect(target.textContent).toContain('kár');
+    tab('Stress').click();
+    flushSync();
+    expect(target.textContent).toContain('szág');
+    tab('Tongue twisters').click();
+    flushSync();
+    expect(target.textContent).toContain('Sárga bögre');
   });
 
   it('routes to the rolled R trainer', () => {

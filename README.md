@@ -47,11 +47,21 @@ microphone-based pronunciation checks, and mini games to make it all stick.
   mistake review and per-lesson best scores.
 - **🔊 Audio everywhere** — Hungarian text-to-speech (Web Speech API, `hu-HU` voice) on every
   word, phrase, example sentence, reading and dialogue line.
-- **🎤 Pronunciation checks** — speak into your microphone and get a similarity score against
-  the target phrase (speech recognition + Levenshtein scoring), with a dedicated
-  *Pronunciation Lab* including a tongue-twister corner (`gyógyszertár`, anyone?) and full
-  **alphabet practice**: say each of the 44 letters' names plus a word that uses it (`bé, mint
-  bicikli`) — the same way Hungarians spell things out loud.
+- **🎤 Pronunciation checks that tell you what went wrong** — speak into your microphone and
+  the app grades you *sound by sound*: every word comes back as a chip (✅ right · 🟡 vowel length
+  · 🔴 different sound · ⚪ missing — tap any chip to hear it), because the scorer works on
+  Hungarian phonemes rather than letters, so *sz* is one sound, *kor/kór* is a half-point slip
+  and *s/sz* a full one. Attempts build a **"your tricky sounds"** profile with a drill for each.
+  You see what the recogniser is hearing as you speak, can hear any phrase **word by word**, and
+  can pick the TTS voice and speed. The **Pronunciation Lab** has eight kinds of practice:
+  **minimal pairs** (35 pairs in seven contrasts — a/á, e/é, long vowels, ö/ü, s/sz, gy/ny/ty,
+  long consonants — train your ear with *Hear it*, then your mouth with *Say it*, which passes
+  only if the recogniser heard *your* word and not its twin), a **stress drill** (syllable chips,
+  first syllable hammered), **sound focus** (five words and a sentence for each of sz s zs cs gy ny
+  ty ly c r), twelve **tongue twisters** at three speeds, **shadowing** (hear → countdown → the
+  mic opens by itself → score → next, over any lesson's phrases or your lines in a dialogue), the
+  **alphabet** (`bé, mint bicikli`) and every lesson phrase. Role-play lines show your score, and
+  the Reels feed has speaking reels too (*Which did you hear?*, *Pronounce it*, stress, twisters).
 - **🧩 16 grammar guides, each with typed drills** — from the alphabet, vowel harmony and
   cases up to the future (fog/majd/lesz), the conditional, the imperative, coverbs (meg-,
   el-, ki-… and when they detach), postpositions and comparison. All with audio examples,
@@ -103,8 +113,10 @@ Then open the printed URL (typically http://localhost:5173).
 - **Audio (text-to-speech)** works in all modern browsers. A Hungarian (`hu-HU`) voice gives
   the most authentic audio — Chrome and Edge ship one; other browsers fall back to the default voice.
 - **Pronunciation checking (speech recognition)** uses the Web Speech API's
-  `SpeechRecognition`, currently supported in **Chrome and Edge**. The app detects support and
-  degrades gracefully elsewhere (you can still listen and repeat).
+  `SpeechRecognition`, supported in **Chrome, Edge and Safari (iOS 14.5+)**. Safari wants a tap
+  for every recording, so shadowing falls back to a *Say it* button there. The app detects support
+  and degrades gracefully elsewhere (you can still listen and repeat). Scores are based on what the
+  recogniser decoded, not on the raw audio — a clear, close microphone helps a lot.
 - The microphone permission prompt appears the first time you press "🎤 Say it".
 
 ## Tech
@@ -123,14 +135,15 @@ src/
   App.svelte            app shell + navigation
   pages/                one component per section (Lessons, Grammar, Reading, ...)
   lib/
-    data/               the course content (course units, lessons, grammar, readings, dialogues, citizenship, reel bites)
+    data/               the course content (course units, lessons, grammar, readings, dialogues, citizenship, reel bites, pronunciation lab)
     components/         shared UI (AudioButton, PronunciationCheck, Quiz, ExerciseRunner, AccentBar)
     games/              the mini games
     reels.js            reels feed: reel catalog and builders, weighted endless batches, filters, re-queue, Due channel
     course.js           course progression: step completion, next step, review-pool gating
     exercises.js        exercise session builders (mcq / typed / cloze / word order / dictation)
     srs.js              Leitner spaced-repetition scheduling
-    speech.js           text-to-speech + speech recognition + scoring
+    speech.js           text-to-speech (voice ranking, word-by-word) + speech recognition (live transcript)
+    pronounce.js        phoneme-aware scoring: per-word verdicts, minimal-pair decisions, tricky-sound profile
     quiz.js             quiz generation and grading
     verbdrill.js        conjugation drill builder (present + past)
     text.js             normalisation, Levenshtein, shuffle/scramble helpers

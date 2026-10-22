@@ -272,3 +272,31 @@ describe('progress store: reels settings and daily goal', () => {
     expect(get(store).daysActive).toHaveLength(2);
   });
 });
+
+describe('progress store: pronunciation profile and speech prefs', () => {
+  it('counts attempts and aggregates sound slips, even on a save from before they existed', () => {
+    const storage = { getItem: () => JSON.stringify({ pronunciationStars: { szia: 0.5 } }), setItem: () => {} };
+    const store = createProgressStore(storage);
+    store.recordPronunciation('szia', 0.8, [{ expected: 's', heard: 'ʃ' }]);
+    store.recordPronunciation('szia', 0.6, [{ expected: 's', heard: 'ʃ' }, { expected: 'i', heard: 'i:' }]);
+    const p = get(store);
+    expect(p.pronunciationStars.szia).toBe(0.8);
+    expect(p.pronunciationAttempts.szia).toBe(2);
+    expect(p.soundSlips).toEqual({ s: { 'ʃ': 2 }, i: { 'i:': 1 } });
+  });
+
+  it('still works with the old three-argument call (no slips)', () => {
+    const store = createProgressStore(null);
+    store.recordPronunciation('jó', 0.9);
+    expect(get(store).pronunciationAttempts['jó']).toBe(1);
+    expect(get(store).soundSlips).toEqual({});
+  });
+
+  it('merges speech prefs over defaults', () => {
+    const store = createProgressStore(null);
+    expect(get(store).speechPrefs).toEqual({ voiceURI: null, rate: 0.85 });
+    store.setSpeechPrefs({ rate: 1 });
+    store.setSpeechPrefs({ voiceURI: 'x' });
+    expect(get(store).speechPrefs).toEqual({ voiceURI: 'x', rate: 1 });
+  });
+});

@@ -4,6 +4,7 @@
   import { isSolved } from '../games/sentencebuilder.js';
   import AccentBar from './AccentBar.svelte';
   import PronunciationCheck from './PronunciationCheck.svelte';
+  import { SPOKEN_OK } from '../stats.js';
 
   // One full-screen micro-lesson. The feed owns scrolling, likes and audio
   // autoplay; this component owns the reel's own interaction (reveal, answer).
@@ -38,6 +39,7 @@
     onanswer(reel, correct, {});
     if (reel.type === 'cloze') sayIt(reel.phrase.hu);
     else if (reel.type === 'conj') sayIt(`${reel.pronoun} ${reel.answer}`);
+    else if (reel.type === 'pair') sayIt(reel.answer);
     else sayIt(reel.word.hu);
   }
 
@@ -74,6 +76,14 @@
   function resetOrder() {
     placed = [];
     orderResult = null;
+  }
+
+  /** A speaking reel counts as answered by its first scored attempt. */
+  let spoken = false;
+  function spoke(r) {
+    if (spoken) return;
+    spoken = true;
+    onanswer(reel, r.score >= SPOKEN_OK, { score: r.score });
   }
 
   /** Taps on controls inside the card must not count toward the feed's double-tap like. */
@@ -244,9 +254,62 @@
     <div class="dim">{reel.en}</div>
     <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
     <div class="embed" onclick={(e) => e.stopPropagation()}>
-      <PronunciationCheck text={reel.text} compact />
+      <PronunciationCheck text={reel.text} compact onresult={spoke} />
     </div>
     <div class="hint">Listen first, then hold your phone close and say it.</div>
+  {:else if reel.type === 'pronounce'}
+    <div class="big hu-text">{reel.word.hu}</div>
+    {#if reel.word.pron}<div class="pron">/{reel.word.pron}/</div>{/if}
+    <div class="dim">{reel.word.en}</div>
+    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+    <div class="embed" onclick={(e) => e.stopPropagation()}>
+      <PronunciationCheck text={reel.text} compact onresult={spoke} />
+    </div>
+  {:else if reel.type === 'pair'}
+    <div class="ask">Two words, one sound apart. Which did you hear?</div>
+    <button class="ear" onclick={own(() => speak(reel.target.hu))} aria-label="Play the word again">🔊</button>
+    <div class="choices two">
+      {#each reel.choices as choice}
+        <button
+          class="choice"
+          class:right={answered && choice === reel.answer}
+          class:miss={answered && picked === choice && choice !== reel.answer}
+          disabled={answered}
+          onclick={own(() => pick(choice))}
+        >
+          {choice}
+        </button>
+      {/each}
+    </div>
+    {#if answered}
+      <div class="verdict">{picked === reel.answer ? 'Jó füled van! 🎉 Good ear.' : 'It was “' + reel.answer + '”.'}</div>
+      <div class="dim">{reel.a.hu} = {reel.a.en} · {reel.b.hu} = {reel.b.en}</div>
+      <div class="row">
+        <button class="reveal" onclick={own(() => speak(reel.a.hu))}>🔊 {reel.a.hu}</button>
+        <button class="reveal" onclick={own(() => speak(reel.b.hu))}>🔊 {reel.b.hu}</button>
+      </div>
+      <div class="hint">💡 {reel.tip}</div>
+    {/if}
+  {:else if reel.type === 'stress'}
+    <div class="ask">Hit the FIRST syllable, let the rest fall</div>
+    <div class="syllables">
+      {#each reel.syllables as s, i}
+        <span class="syl" class:stressed={i === 0}>{s}</span>
+      {/each}
+    </div>
+    <div class="dim">{reel.en}</div>
+    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+    <div class="embed" onclick={(e) => e.stopPropagation()}>
+      <PronunciationCheck text={reel.text} compact onresult={spoke} />
+    </div>
+  {:else if reel.type === 'twister'}
+    <div class="ask">{'★'.repeat(reel.level)} Say it three times fast</div>
+    <div class="mid hu-text">{reel.text}</div>
+    <div class="dim">{reel.en}</div>
+    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+    <div class="embed" onclick={(e) => e.stopPropagation()}>
+      <PronunciationCheck text={reel.text} compact onresult={spoke} />
+    </div>
   {:else if reel.type === 'tip'}
     <div class="heading">{reel.heading}</div>
     <p class="body">{reel.body}</p>
@@ -334,7 +397,7 @@
       <div class="hint">💡 {reel.question.tip}</div>
       <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
       <div class="embed" onclick={(e) => e.stopPropagation()}>
-        <PronunciationCheck text={reel.answers[0].hu} compact />
+        <PronunciationCheck text={reel.answers[0].hu} compact onresult={spoke} />
       </div>
     {:else}
       <div class="hint">Try answering out loud first…</div>
@@ -699,6 +762,22 @@
     background: rgba(255, 255, 255, 0.28);
     border-bottom-left-radius: 14px;
     border-bottom-right-radius: 4px;
+  }
+  .syllables {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 0.35rem;
+    font-size: clamp(1.6rem, 8vw, 2.6rem);
+    font-weight: 700;
+  }
+  .syl.stressed {
+    font-weight: 900;
+    font-size: 1.3em;
+    text-decoration: underline;
+    text-decoration-thickness: 4px;
+    text-underline-offset: 6px;
   }
   .who {
     font-size: 0.75rem;

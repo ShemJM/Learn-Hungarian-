@@ -2,6 +2,7 @@
   import { dialogues, getDialogue } from '../lib/data/dialogues.js';
   import { progress } from '../lib/progress.js';
   import { speak } from '../lib/speech.js';
+  import { SPOKEN_OK } from '../lib/stats.js';
   import AudioButton from '../lib/components/AudioButton.svelte';
   import PronunciationCheck from '../lib/components/PronunciationCheck.svelte';
 
@@ -32,6 +33,15 @@
   }
 
   let finishedRoleplay = $derived(dialogue && step >= dialogue.lines.length);
+
+  /** Best score this role-play for each of the learner's lines (by line index). */
+  let lineScores = $state({});
+  $effect(() => {
+    if (id) lineScores = {};
+  });
+  function spoke(index, r) {
+    lineScores = { ...lineScores, [index]: Math.max(lineScores[index] || 0, r.score) };
+  }
 </script>
 
 {#if !dialogue}
@@ -84,10 +94,15 @@
         Show my lines (turn off for a real challenge!)
       </label>
 
-      {#each dialogue.lines.slice(0, step) as line}
+      {#each dialogue.lines.slice(0, step) as line, i}
         <div class="line" class:you={line.speaker === 'B'}>
           <div class="bubble done">
-            <div class="who muted">{line.name}</div>
+            <div class="who muted">
+              {line.name}
+              {#if lineScores[i] !== undefined}
+                <span class="pill" class:green={lineScores[i] >= SPOKEN_OK}>🎤 {Math.round(lineScores[i] * 100)}%</span>
+              {/if}
+            </div>
             <span class="hu">{line.hu}</span>
             <div class="muted en">{line.en}</div>
           </div>
@@ -110,7 +125,7 @@
             {:else}
               <p class="muted">Your line means: <em>{current.en}</em></p>
             {/if}
-            <PronunciationCheck text={current.hu} />
+            <PronunciationCheck text={current.hu} onresult={(r) => spoke(step, r)} />
             <button class="btn green" onclick={advance}>Done — next →</button>
           </div>
         {/if}

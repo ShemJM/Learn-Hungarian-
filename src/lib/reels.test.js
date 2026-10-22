@@ -405,3 +405,40 @@ describe('filters', () => {
     expect(new Set(keys).size).toBe(20);
   });
 });
+
+describe('speaking reels', () => {
+  const cat = reelCatalog();
+
+  it('builds pair reels with the target among exactly two choices', () => {
+    expect(cat.pair.length).toBeGreaterThanOrEqual(35);
+    for (const key of cat.pair) {
+      const reel = buildReel(key, seeded(2));
+      expect(reel.choices).toHaveLength(2);
+      expect(reel.choices).toContain(reel.answer);
+      expect([reel.a.hu, reel.b.hu]).toContain(reel.target.hu);
+      expect(reel.tip).toBeTruthy();
+    }
+    expect(buildReel('pair:s-sz:99')).toBeNull();
+  });
+
+  it('builds stress, twister and pronounce reels', () => {
+    const stress = buildReel('stress:0');
+    expect(stress.syllables.join('').toLowerCase()).toBe(stress.text.toLowerCase());
+    expect(cat.stress.length).toBeGreaterThanOrEqual(12);
+    expect(buildReel('twister:0').level).toBe(1);
+    expect(buildReel('twister:999')).toBeNull();
+    const pr = buildReel('pronounce:greetings:0');
+    expect(pr.text).toBe('Szia');
+    expect(pr.word.pron).toBeTruthy();
+    expect(lessonOf('pronounce:greetings:0')).toBe('greetings');
+  });
+
+  it('speaking reels are interactive, stay out of the SRS deck and retry as themselves', () => {
+    for (const key of ['pair:s-sz:0', 'stress:1', 'twister:2', 'pronounce:food:1', 'say:food:0']) {
+      const reel = buildReel(key, seeded(1));
+      expect(isInteractive(reel), key).toBe(true);
+      expect(reviewKeyOf(reel), key).toBeNull();
+      expect(requeueVariant(key), key).toBe(key);
+    }
+  });
+});
