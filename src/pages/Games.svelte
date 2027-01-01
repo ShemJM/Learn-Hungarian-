@@ -10,10 +10,12 @@
   import WordSearch from '../lib/games/WordSearch.svelte';
   import Crossword from '../lib/games/Crossword.svelte';
   import SuffixLab from '../lib/games/SuffixLab.svelte';
+  import Room from '../lib/games/Room.svelte';
 
   let { game = null } = $props();
 
   const games = [
+    { id: 'grandma', icon: '👵', title: "Grandma's House", desc: 'Walk round a room and do what Grandma asks in Hungarian. Into the box or onto it? The ending decides.' },
     { id: 'quickfire', icon: '⚡', title: 'Quick Fire', desc: 'Full-screen speed round: a word flashes up, tap its translation before the timer runs out.' },
     { id: 'crossword', icon: '✏️', title: 'Translation Crossword', desc: 'English clues, Hungarian answers — a fresh crossword from the course vocabulary every time.' },
     { id: 'wordsearch', icon: '🔍', title: 'Word Search', desc: 'Find the Hungarian word for each English clue hidden in the letter grid.' },
@@ -68,6 +70,8 @@
     <Crossword />
   {:else if game === 'suffixlab'}
     <SuffixLab />
+  {:else if game === 'grandma'}
+    <Room />
   {:else}
     <p>Game not found.</p>
   {/if}

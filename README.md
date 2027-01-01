@@ -72,6 +72,10 @@ microphone-based pronunciation checks, and mini games to make it all stick.
   translation before the timer runs out — built for a spare few minutes one-handed),
   flashcards, matching pairs, word scramble, sentence builder and a listening challenge. Best
   scores are saved.
+- **👵 Grandma's House** — a first test of learning by doing: one top-down 2D room where the
+  Hungarian is the controls. Grandma asks for things, and the ending says where (*dobozba* into the
+  box, *dobozra* onto it); then you build your own sentences and her grandson Peti does exactly what
+  you said. Covers into/onto, in/on and out of/off. An ending you miss comes back two errands later.
 - **🧩 Puzzle games for remembering words** — a **Translation Crossword** generated fresh from
   the course vocabulary every time (English clues, Hungarian answers, classic numbering, tap-to-type
   grid with an accent row, check / reveal, 7/10 when only the accents are off) and a **Word Search**
